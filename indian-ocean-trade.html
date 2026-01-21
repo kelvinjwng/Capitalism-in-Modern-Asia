@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Ocean Trade Network — Early Modern Era</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            background: #f4ede4;
+            color: #2c1810;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 20px 20px;
+            background: linear-gradient(180deg, #e8dfd3 0%, #f4ede4 100%);
+            border-bottom: 2px solid #8b7355;
+            position: relative;
+        }
+
+        header::before,
+        header::after {
+            content: '❧';
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 24px;
+            color: #8b7355;
+        }
+
+        header::before { left: 30px; }
+        header::after { right: 30px; }
+
+        h1 {
+            font-family: 'IM Fell English', serif;
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 400;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            color: #1a0f0a;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            font-style: italic;
+            color: #5c4a3a;
+            letter-spacing: 0.05em;
+        }
+
+        #map {
+            height: 65vh;
+            min-height: 450px;
+            border: 3px solid #8b7355;
+            box-shadow: 
+                0 0 0 1px #f4ede4,
+                0 0 0 4px #a08060,
+                0 8px 32px rgba(44, 24, 16, 0.25);
+            margin: 20px 0;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px 40px;
+            padding: 20px;
+            background: #ebe3d8;
+            border: 1px solid #c4b5a0;
+            margin-bottom: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95rem;
+        }
+
+        .legend-marker {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid #2c1810;
+        }
+
+        .legend-marker.port { background: #c41e3a; }
+        .legend-marker.sea { background: #1e4d8c; }
+        .legend-marker.region { background: #2d5a27; }
+        .legend-marker.strait { background: #8b4513; }
+
+        .legend-line {
+            width: 30px;
+            height: 3px;
+            background: repeating-linear-gradient(
+                90deg,
+                #8b4513,
+                #8b4513 4px,
+                transparent 4px,
+                transparent 8px
+            );
+        }
+
+        /* Custom Leaflet popup styling */
+        .leaflet-popup-content-wrapper {
+            background: #f9f5ef;
+            border: 2px solid #8b7355;
+            border-radius: 0;
+            box-shadow: 4px 4px 0 rgba(44, 24, 16, 0.2);
+        }
+
+        .leaflet-popup-content {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 15px;
+            line-height: 1.5;
+            color: #2c1810;
+            margin: 12px 16px;
+        }
+
+        .leaflet-popup-content h3 {
+            font-family: 'IM Fell English', serif;
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+            border-bottom: 1px solid #c4b5a0;
+            padding-bottom: 4px;
+        }
+
+        .leaflet-popup-tip {
+            background: #f9f5ef;
+            border: 1px solid #8b7355;
+        }
+
+        .leaflet-container {
+            background: #d4c4a8;
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+
+        /* Info panel */
+        .info-panel {
+            background: #ebe3d8;
+            border: 1px solid #c4b5a0;
+            padding: 25px 30px;
+            columns: 2;
+            column-gap: 40px;
+            font-size: 1rem;
+            line-height: 1.7;
+        }
+
+        .info-panel h2 {
+            font-family: 'IM Fell English', serif;
+            font-size: 1.4rem;
+            margin-bottom: 12px;
+            column-span: all;
+            border-bottom: 1px solid #8b7355;
+            padding-bottom: 8px;
+        }
+
+        .info-panel p {
+            margin-bottom: 12px;
+            text-align: justify;
+            hyphens: auto;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            font-style: italic;
+            color: #5c4a3a;
+            border-top: 1px solid #c4b5a0;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .info-panel {
+                columns: 1;
+            }
+            header::before,
+            header::after {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>The Indian Ocean Trade Network</h1>
+        <p class="subtitle">Maritime Commerce in the Early Modern Era, c. 1400–1700</p>
+    </header>
+
+    <div class="container">
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-marker port"></div>
+                <span>Major Ports</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker sea"></div>
+                <span>Seas & Gulfs</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker region"></div>
+                <span>Coastal Regions</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker strait"></div>
+                <span>Strategic Straits</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-line"></div>
+                <span>Trade Routes</span>
+            </div>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="info-panel">
+            <h2>A World Connected by Monsoons</h2>
+            <p>The Indian Ocean formed the heart of a vast commercial network linking East Africa, Arabia, Persia, India, Southeast Asia, and China. Merchants from diverse cultures—Arabs, Persians, Gujaratis, Tamils, Malays, and Chinese—navigated these waters using the predictable monsoon winds that reversed direction seasonally.</p>
+            <p>Goods flowed in all directions: Chinese silks and porcelain moved westward; African ivory and gold traveled east; Indian textiles circulated everywhere; spices from the Moluccas commanded extraordinary prices in distant markets. This was a world of cosmopolitan port cities where multiple languages, religions, and legal traditions coexisted.</p>
+            <p>The arrival of the Portuguese after 1498, followed by the Dutch and English, disrupted but never fully controlled this ancient system. Local merchants adapted, and the rhythms of monsoon trade continued well into the modern era.</p>
+        </div>
+    </div>
+
+    <footer>
+        Click on markers to learn more about each location
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize map centered on Indian Ocean
+        const map = L.map('map', {
+            center: [5, 75],
+            zoom: 4,
+            minZoom: 3,
+            maxZoom: 8
+        });
+
+        // Use a muted, historical-looking tile layer
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Custom marker icons
+        function createIcon(color, size = 12) {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="
+                    width: ${size}px;
+                    height: ${size}px;
+                    background: ${color};
+                    border: 2px solid #2c1810;
+                    border-radius: 50%;
+                    box-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+                "></div>`,
+                iconSize: [size, size],
+                iconAnchor: [size/2, size/2],
+                popupAnchor: [0, -size/2]
+            });
+        }
+
+        const portIcon = createIcon('#c41e3a', 14);
+        const seaIcon = createIcon('#1e4d8c', 16);
+        const regionIcon = createIcon('#2d5a27', 14);
+        const straitIcon = createIcon('#8b4513', 12);
+
+        // === SEAS AND GULFS ===
+        const seas = [
+            {
+                name: "Arabian Sea",
+                coords: [15, 65],
+                desc: "The western arm of the Indian Ocean, connecting the ports of Gujarat, Malabar, Arabia, and East Africa. Dominated by Arab and Gujarati merchants for centuries."
+            },
+            {
+                name: "Persian Gulf",
+                coords: [27, 51],
+                desc: "Ancient waterway linking Mesopotamia to the ocean trade. Hormuz at its mouth controlled access to the lucrative markets of Persia and beyond."
+            },
+            {
+                name: "Red Sea",
+                coords: [20, 38],
+                desc: "The corridor connecting the Mediterranean world to the Indian Ocean via Egypt. Aden guarded its southern entrance, making it one of the most strategic locations in world trade."
+            },
+            {
+                name: "Bay of Bengal",
+                coords: [14, 88],
+                desc: "Eastern basin connecting India to Southeast Asia. Coromandel cloth and Bengali rice flowed through these waters to feed and clothe distant populations."
+            },
+            {
+                name: "South China Sea",
+                coords: [15, 114],
+                desc: "The gateway to China and the source of porcelain, silk, and tea. Chinese junks and Southeast Asian vessels dominated these waters."
+            }
+        ];
+
+        // === MAJOR PORTS ===
+        const ports = [
+            {
+                name: "Surat",
+                coords: [21.17, 72.83],
+                desc: "Gujarat's premier port by the 17th century. A cosmopolitan city where Mughal officials, Hindu bankers, European traders, and pilgrims bound for Mecca all mingled."
+            },
+            {
+                name: "Cambay (Khambhat)",
+                coords: [22.32, 72.62],
+                desc: "Ancient Gujarati port famous for carnelian beads, indigo, and textiles. Though its harbor silted up, it remained an important inland trading center."
+            },
+            {
+                name: "Calicut (Kozhikode)",
+                coords: [11.25, 75.77],
+                desc: "The 'City of Spices' on the Malabar Coast. Where Vasco da Gama landed in 1498, it was ruled by the Zamorin and hosted Arab, Chinese, and Southeast Asian traders."
+            },
+            {
+                name: "Hormuz",
+                coords: [27.1, 56.46],
+                desc: "Island fortress controlling the Persian Gulf entrance. 'If the world were a ring, Hormuz would be its jewel.' Portuguese captured it in 1515; Persians retook it in 1622."
+            },
+            {
+                name: "Aden",
+                coords: [12.8, 45.03],
+                desc: "Guardian of the Red Sea's southern gate. All trade between the Indian Ocean and the Mediterranean funneled through this strategic port."
+            },
+            {
+                name: "Zanzibar",
+                coords: [-6.16, 39.19],
+                desc: "East African island emporium trading ivory, gold, slaves, and mangrove poles. Swahili, Arab, and Indian merchants created a distinctive coastal culture."
+            },
+            {
+                name: "Canton (Guangzhou)",
+                coords: [23.13, 113.26],
+                desc: "China's gateway to the southern seas. Porcelain, silk, and tea departed; silver, spices, and exotic goods arrived. Strictly regulated by imperial officials."
+            },
+            {
+                name: "Aceh",
+                coords: [5.55, 95.32],
+                desc: "Powerful sultanate on Sumatra's northern tip. A major pepper exporter and center of Islamic learning, it fiercely resisted Portuguese encroachment."
+            },
+            {
+                name: "Makassar (Ujung Pandang)",
+                coords: [-5.14, 119.42],
+                desc: "Sulawesi's cosmopolitan port, open to all traders. A refuge for those fleeing Dutch monopolies, dealing in spices, slaves, and sandalwood."
+            },
+            {
+                name: "Malacca",
+                coords: [2.19, 102.25],
+                desc: "The great emporium of Southeast Asia, commanding the strait between Sumatra and Malaya. 'Whoever is lord of Malacca has his hand on the throat of Venice.'"
+            },
+            // Additional significant ports
+            {
+                name: "Goa",
+                coords: [15.5, 73.83],
+                desc: "Portuguese colonial capital from 1510. The 'Rome of the East' became a hub for spice trade, missionary activity, and the blending of European and Asian cultures."
+            },
+            {
+                name: "Cochin (Kochi)",
+                coords: [9.93, 76.26],
+                desc: "Malabar pepper port where the Portuguese established their first Indian factory. Jewish, Arab, Chinese, and European merchants had traded here for centuries."
+            },
+            {
+                name: "Mocha",
+                coords: [13.32, 43.28],
+                desc: "Yemen's famous coffee port. By the 17th century, the global craving for coffee made this small Red Sea town extraordinarily wealthy."
+            },
+            {
+                name: "Muscat",
+                coords: [23.61, 58.54],
+                desc: "Omani port controlling the Gulf of Oman. Its sailors were legendary navigators who built a maritime empire stretching to East Africa."
+            },
+            {
+                name: "Kilwa",
+                coords: [-8.95, 39.52],
+                desc: "Medieval Swahili city-state that controlled the gold trade from Zimbabwe. Its sultan minted his own coins; its ruins attest to former grandeur."
+            },
+            {
+                name: "Mogadishu",
+                coords: [2.04, 45.34],
+                desc: "Somali port linking the African interior to Indian Ocean trade. Ibn Battuta described it as 'an exceedingly large city' in the 14th century."
+            },
+            {
+                name: "Chittagong",
+                coords: [22.35, 91.78],
+                desc: "Bengal's principal seaport, exporting fine muslins, rice, and sugar. Arakanese, Bengali, and Portuguese traders competed for its commerce."
+            },
+            {
+                name: "Masulipatnam",
+                coords: [16.18, 81.13],
+                desc: "Coromandel Coast port famous for chintz and painted cottons. Dutch and English factories competed for its textile exports."
+            },
+            {
+                name: "Ayutthaya",
+                coords: [14.35, 100.56],
+                desc: "Siamese capital and entrepôt where Chinese junks met Indian and Arab vessels. A cosmopolitan court welcomed traders and diplomats from across Asia and Europe."
+            },
+            {
+                name: "Bantam (Banten)",
+                coords: [-6.05, 106.17],
+                desc: "Javanese pepper sultanate. English and Dutch established their first Southeast Asian factories here before the Dutch monopolized the spice trade."
+            },
+            {
+                name: "Quanzhou",
+                coords: [24.91, 118.59],
+                desc: "Medieval China's greatest port, known to Arabs as Zayton. Marco Polo called it one of the two greatest ports in the world."
+            },
+            {
+                name: "Basra",
+                coords: [30.5, 47.82],
+                desc: "Iraqi port at the head of the Persian Gulf. Gateway to Baghdad and the overland routes to the Mediterranean."
+            }
+        ];
+
+        // === REGIONS ===
+        const regions = [
+            {
+                name: "Swahili Coast",
+                coords: [-4, 40.5],
+                desc: "A thousand-mile chain of city-states from Mogadishu to Sofala. Swahili ('people of the coast') culture blended African, Arab, and Persian influences."
+            },
+            {
+                name: "Malabar Coast",
+                coords: [10, 75],
+                desc: "India's pepper coast, source of 'black gold.' Calicut, Cochin, and Cannanore hosted merchants from Arabia, Persia, and China for over a millennium."
+            },
+            {
+                name: "Coromandel Coast",
+                coords: [13, 80.5],
+                desc: "India's southeastern seaboard, famous for painted and printed cottons that clothed people from Africa to Japan."
+            },
+            {
+                name: "Gujarat",
+                coords: [22.5, 71],
+                desc: "India's most commercially active region. Gujarati merchants and ships operated from East Africa to Southeast Asia, dominating Indian Ocean trade."
+            }
+        ];
+
+        // === STRATEGIC STRAITS ===
+        const straits = [
+            {
+                name: "Strait of Malacca",
+                coords: [2.5, 101],
+                desc: "The narrow passage between Sumatra and Malaya. All east-west trade funneled through this chokepoint—whoever controlled it commanded Asian commerce."
+            },
+            {
+                name: "Strait of Hormuz",
+                coords: [26.5, 56.5],
+                desc: "The Gulf's gateway, barely 30 miles wide. Control of this strait meant control of Persian trade and access to Central Asian markets."
+            },
+            {
+                name: "Bab el-Mandeb",
+                coords: [12.6, 43.4],
+                desc: "'Gate of Tears'—the strait connecting the Red Sea to the Gulf of Aden. Ancient bottleneck between the Mediterranean and Indian Ocean worlds."
+            },
+            {
+                name: "Sunda Strait",
+                coords: [-6, 105.5],
+                desc: "Alternative to Malacca, passing between Java and Sumatra. Bantam's rise owed much to ships seeking to avoid Malacca's tolls and Portuguese guns."
+            }
+        ];
+
+        // Add markers to map
+        seas.forEach(s => {
+            L.marker(s.coords, {icon: seaIcon})
+                .bindPopup(`<h3>${s.name}</h3><p>${s.desc}</p>`)
+                .addTo(map);
+        });
+
+        ports.forEach(p => {
+            L.marker(p.coords, {icon: portIcon})
+                .bindPopup(`<h3>${p.name}</h3><p>${p.desc}</p>`)
+                .addTo(map);
+        });
+
+        regions.forEach(r => {
+            L.marker(r.coords, {icon: regionIcon})
+                .bindPopup(`<h3>${r.name}</h3><p>${r.desc}</p>`)
+                .addTo(map);
+        });
+
+        straits.forEach(s => {
+            L.marker(s.coords, {icon: straitIcon})
+                .bindPopup(`<h3>${s.name}</h3><p>${s.desc}</p>`)
+                .addTo(map);
+        });
+
+        // === TRADE ROUTES (simplified representation) ===
+        const routeStyle = {
+            color: '#8b4513',
+            weight: 2,
+            opacity: 0.6,
+            dashArray: '8, 6'
+        };
+
+        // Main western route: East Africa - Arabia - India
+        const westernRoute = [
+            [-8.95, 39.52],  // Kilwa
+            [-6.16, 39.19],  // Zanzibar
+            [2.04, 45.34],   // Mogadishu
+            [12.8, 45.03],   // Aden
+            [15.5, 73.83],   // Goa
+            [21.17, 72.83]   // Surat
+        ];
+
+        // Persian Gulf route
+        const persianRoute = [
+            [21.17, 72.83],  // Surat
+            [23.61, 58.54],  // Muscat
+            [27.1, 56.46],   // Hormuz
+            [30.5, 47.82]    // Basra
+        ];
+
+        // Bay of Bengal route
+        const bengalRoute = [
+            [11.25, 75.77],  // Calicut
+            [13, 80.5],      // Coromandel
+            [22.35, 91.78],  // Chittagong
+            [14.35, 100.56]  // Ayutthaya
+        ];
+
+        // Southeast Asia to China route
+        const chinaRoute = [
+            [14.35, 100.56], // Ayutthaya
+            [2.19, 102.25],  // Malacca
+            [5.55, 95.32],   // Aceh
+            [-6.05, 106.17], // Bantam
+            [-5.14, 119.42], // Makassar
+            [23.13, 113.26], // Canton
+            [24.91, 118.59]  // Quanzhou
+        ];
+
+        // Malacca hub connections
+        const malaccaHub = [
+            [2.19, 102.25],  // Malacca
+            [11.25, 75.77],  // Calicut
+        ];
+
+        L.polyline(westernRoute, routeStyle).addTo(map);
+        L.polyline(persianRoute, routeStyle).addTo(map);
+        L.polyline(bengalRoute, routeStyle).addTo(map);
+        L.polyline(chinaRoute, routeStyle).addTo(map);
+        L.polyline(malaccaHub, routeStyle).addTo(map);
+
+        // Red Sea route
+        const redSeaRoute = [
+            [12.8, 45.03],   // Aden
+            [13.32, 43.28],  // Mocha
+            [20, 38]         // Up the Red Sea
+        ];
+        L.polyline(redSeaRoute, routeStyle).addTo(map);
+
+    </script>
+</body>
+</html>
